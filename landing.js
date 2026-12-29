@@ -78,10 +78,3 @@ $('#board').innerHTML = items + items;
 // QR for opening the app on a phone (shown on wide screens).
 // qrcode.js is a deferred classic script, so it has already run before this module.
 if (window.qrcode) $('#open-qr').innerHTML = qrSvg(new URL('app/', SITE_URL).href);
-
-// Teaser: show a "coming soon" panel until media/teaser.mp4 exists.
-const video = $('#teaser-video');
-const source = video.querySelector('source');
-function noVideo() { video.hidden = true; $('#teaser-soon').hidden = false; }
-source.addEventListener('error', noVideo);
-if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) noVideo();

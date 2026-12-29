@@ -54,10 +54,6 @@
         <p class="lede">One QR code for all your profiles. Scan theirs and it's saved, so you can follow them later, even with no signal.</p>
         <div class="ctas">
           <a class="btn btn-sig lg" href="app/">Open the app</a>
-          <a class="btn btn-line lg" href="#teaser">
-            <svg viewBox="0 0 24 24" class="ui"><path d="M8 5v14l11-7z"/></svg>
-            Watch the teaser
-          </a>
         </div>
         <p class="small">Free · No account · Works on Android and iPhone</p>
       </div>
@@ -71,19 +67,6 @@
       <div class="board-track" id="board"></div>
     </div>
 
-    <section id="teaser" class="teaser">
-      <p class="eyebrow">Teaser</p>
-      <div class="video-frame">
-        <!-- Drop your video at media/teaser.mp4 (and a still at media/teaser-poster.jpg). -->
-        <video id="teaser-video" controls playsinline preload="metadata" poster="media/teaser-poster.jpg">
-          <source src="media/teaser.mp4" type="video/mp4">
-        </video>
-        <div id="teaser-soon" class="video-soon" hidden>
-          <span class="play"><svg viewBox="0 0 24 24" class="ui"><path d="M8 5v14l11-7z"/></svg></span>
-          <span>Teaser coming soon</span>
-        </div>
-      </div>
-    </section>
 
     <section id="how" class="how">
       <div class="sec-head">
@@ -172,7 +155,7 @@
       </details>
       <details>
         <summary>What if someone scans my code without qrit, like with Google Lens?</summary>
-        <p>They still get your profiles. Any phone camera or QR scanner opens a page listing them, and tapping one opens it in that app. They don't need to install anything.</p>
+        <p>They still get your profiles. Any phone camera or QR scanner opens a page listing them, and tapping one opens it in that app. They don't need to install anything. Note: Google Lens needs internet, because the page opens in their browser.</p>
       </details>
       <details>
         <summary>Does it work quickly without internet?</summary>
@@ -181,6 +164,10 @@
       <details>
         <summary>What data does qrit save?</summary>
         <p>Only your usernames and the codes you scan, and they stay on your phone. qrit has no server, so we don't collect, sell or share anything, and nothing is used to show you ads.</p>
+      </details>
+      <details>
+        <summary>Where is my data saved?</summary>
+        <p>In your browser's storage on your phone. If you switch browsers or clear your browser data, qrit starts fresh. We recommend installing qrit first and setting it up in the app, because on iPhone the home-screen app and Safari each keep their own copy.</p>
       </details>
       <details>
         <summary>If I change a username, will people who scanned me before see the new one?</summary>

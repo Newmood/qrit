@@ -2,7 +2,7 @@
 @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("app/fonts/instrument-serif-latin-400-italic.woff2") format("woff2"); }
 html { scroll-behavior: smooth; }
 body { overflow-x: hidden; }
-.wrap, .nav, .hero, .teaser, .how, .features, .get, .faq, .foot { max-width: 1160px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+.wrap, .nav, .hero, .how, .features, .get, .faq, .foot { max-width: 1160px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
 
 .eyebrow { font: 600 16px/1 var(--cond); text-transform: uppercase; letter-spacing: .16em; color: var(--sig); margin: 0 0 14px; }
 h1, h2 { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; line-height: .95; margin: 0; }
@@ -41,19 +41,6 @@ h3 { font-weight: 600; font-size: 19px; margin: 0 0 6px; }
 .board-item svg.glyph { width: 22px; height: 22px; }
 @keyframes board { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .board-track { animation: none; } }
-
-/* Teaser */
-.teaser { padding-top: 96px; padding-bottom: 24px; }
-.teaser .eyebrow { margin-bottom: 18px; }
-.video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
-.video-frame video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
-.video-soon {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  font: 600 22px/1 var(--cond); text-transform: uppercase; letter-spacing: .12em; color: var(--mut);
-  background: repeating-linear-gradient(-45deg, #17181b 0 18px, #1b1c1f 18px 36px);
-}
-.video-soon .play { width: 80px; height: 80px; border-radius: 50%; background: var(--sig); color: #111; display: grid; place-items: center; }
-.video-soon .play svg.ui { width: 30px; height: 30px; fill: currentColor; stroke: none; margin-left: 4px; }
 
 /* How it works: a metro line with three stops */
 .how { padding-top: 96px; padding-bottom: 40px; }
@@ -127,7 +114,7 @@ h3 { font-weight: 600; font-size: 19px; margin: 0 0 6px; }
   .line::before { left: 21px; right: auto; top: 22px; bottom: 22px; width: 6px; height: auto; }
   .line li { padding: 4px 0 0 72px; min-height: 48px; }
   .features { grid-template-columns: 1fr; }
-  .teaser, .how, .get { padding-top: 64px; }
+  .how, .get { padding-top: 64px; }
   .faq details p { padding-right: 2px; }
   .hero-art { height: 460px; }
   .phone { width: 200px; }

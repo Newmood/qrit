@@ -96,7 +96,6 @@ try {
   let page = await newPage();
   await page.goto(BASE, { waitUntil: 'networkidle0' });
   check('landing page shows', await page.$eval('#landing', (e) => !e.hidden) && await page.$eval('#profile', (e) => e.hidden));
-  check('teaser shows "coming soon" until media/teaser.mp4 exists', await page.$eval('#teaser-soon', (e) => !e.hidden));
   check('open-on-phone QR is drawn', !!(await page.$('#open-qr svg')));
   await page.evaluate(() => localStorage.clear());
 
