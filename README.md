@@ -1,73 +1,49 @@
 # qrit
 
-One QR code for all your socials, plus a scanner that keeps every code you scan.
-A static site and installable web app (PWA). No backend.
+Your code is a metro pass. Swap socials before the doors close.
 
-| App | History | Settings | Landing page |
-| --- | --- | --- | --- |
-| ![App home](preview/app-home.png) | ![History](preview/app-history.png) | ![Settings](preview/app-settings.png) | ![Landing page](preview/landing-phone.png) |
+qrit gives you one QR code for all your social profiles, with a scanner right above it. Every code you
+scan is saved on your phone, so you can follow people later, even if you scanned with no signal.
 
-More screenshots are in [`preview/`](preview/).
+**Try it:** [newmood.github.io/qrit](https://newmood.github.io/qrit/)
 
-## Layout
+Screenshots: [home](preview/app-home.png), [history](preview/app-history.png),
+[settings](preview/app-settings.png), [landing page](preview/landing-desktop.png).
 
-| URL | What it is | Files |
-| --- | --- | --- |
-| `newmood.github.io/qrit/` | Landing page. When opened from a qrit code (`#ig=…`), it shows that person's profiles instead. | `index.html`, `landing.css`, `landing.js` |
-| `newmood.github.io/qrit/app/` | The app: scanner on top, your pass below, menu with History and Settings. | `app/` |
+## Features
 
-Inside `app/`: `core.js` (platforms, QR link, decoding scans), `store.js` (localStorage),
-`scanner.js` (camera; BarcodeDetector with a jsQR fallback for iPhone), `app.js` (UI),
-`theme.css` (Transit colours, fonts, ticket shape; also used by the landing page), `sw.js` (offline cache),
-`logo.svg` (the logo used everywhere: favicon, app, landing page).
+- One code for Instagram, Snapchat, TikTok, X, LinkedIn, Telegram and WhatsApp.
+- Switch any profile on or off and the code updates right away.
+- Anyone can scan your code with their normal camera. No app needed on their side.
+- Scans are saved to a history you can search, grouped by day.
+- Works offline and installs to the home screen on Android and iPhone.
+- No account and no server. Your usernames and scans stay on your phone.
 
 ## How it works
 
-- Your QR encodes a link like `https://newmood.github.io/qrit/#n=Alice&ig=alice&tt=alice99`.
-  Only platforms with a username that are switched on are included.
-- Anyone scanning it with a normal camera lands on the profile view of the landing page.
-  The part after `#` is never sent to a server.
-- Scanning inside the app saves the result on the phone, even with no signal.
+Your QR code holds a link like `https://newmood.github.io/qrit/#n=Alice&ig=alice&tt=alice99`.
+Opening it shows that person's profiles. Everything after `#` stays in the browser and is never sent
+to a server, so qrit doesn't need a backend.
 
-## Adding the teaser video
-
-Create a `media/` folder and put the video at `media/teaser.mp4` (H.264 MP4 plays everywhere) and, optionally, a still frame at
-`media/teaser-poster.jpg`. Until the file exists, the page shows a "Teaser coming soon" panel.
-GitHub Pages serves files up to 100 MB, but keep it small (under ~10 MB) so it loads quickly on phones.
-
-## Deploy to newmood.github.io/qrit
-
-1. Create a GitHub repo named `qrit` under the `newmood` account and push this folder.
-2. Repo Settings → Pages → Deploy from branch → `main`, folder `/ (root)`.
-3. Open `https://newmood.github.io/qrit/` on a phone.
-
-When you change anything in `app/`, bump `VERSION` in `app/sw.js`, or installed apps keep the old copy.
-
-## Develop
+## Run it locally
 
 ```sh
-npm install      # only needed for the browser tests
-npm run serve    # http://localhost:8080 (camera works on localhost)
-npm test         # unit tests for app/core.js
+npm run serve    # http://localhost:8080
+npm test         # unit tests
+npm install      # once, for the browser tests below
 npm run e2e      # browser tests with a fake camera (needs Google Chrome)
-npm run icons    # regenerate app/logo.svg and app/icons/ from tools/logo.mjs (needs Chrome)
 ```
 
-To try it on a phone you need HTTPS for camera access, so use the GitHub Pages URL or a tunnel.
-`preview/` holds screenshots of the real app. The landing page also uses `preview/app-home.png` and
-`preview/app-history.png` in its hero.
-
-The logo is drawn as block letters on a grid, like QR code modules. To change it, edit the letter
-shapes in `tools/logo.mjs` and run `npm run icons`.
+The camera only works over HTTPS or on `localhost`.
 
 ## License
 
-qrit's own code is under the [MIT License](LICENSE). The bundled third-party files keep their own licenses:
+qrit is released under the [MIT License](LICENSE). Bundled third-party files keep their own licenses:
 
 - `app/vendor/qrcode.js`: QR Code Generator by Kazuhiko Arase, MIT.
 - `app/vendor/jsQR.js`: jsQR by Cosmo Wolfe, Apache-2.0 (`app/vendor/jsQR.LICENSE`).
 - `app/fonts/`: Barlow, Barlow Condensed and Instrument Serif, SIL Open Font License (`app/fonts/OFL.txt`).
-- `app/glyphs.js`: platform logos from Simple Icons, CC0. LinkedIn drawn by hand.
+- `app/glyphs.js`: platform logos from Simple Icons, CC0.
 
 Instagram, Snapchat, TikTok, X, LinkedIn, Telegram and WhatsApp names and logos are trademarks of their owners.
 qrit is not affiliated with or endorsed by any of them.
