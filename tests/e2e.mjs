@@ -121,7 +121,7 @@ try {
 
   await page.type('#name-input', 'Alice Kim');
   const addFor = async (key, value) => {
-    const idx = ['ig', 'sc', 'tt', 'x', 'li', 'tg', 'wa'].indexOf(key);
+    const idx = ['ig', 'sc', 'tt', 'x', 'li', 'gh', 'tg', 'wa'].indexOf(key);
     await page.click(`#plat-rows .srow:nth-child(${idx + 1}) .add-btn, #plat-rows .srow:nth-child(${idx + 1}) .edit-btn`);
     await page.waitForSelector('#sheet:not([hidden])');
     await page.$eval('#sheet-input', (e) => { e.value = ''; });

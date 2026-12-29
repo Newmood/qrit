@@ -91,5 +91,15 @@ test('links and display formats', () => {
   assert.equal(profileLink('wa', '919876543210'), 'https://wa.me/919876543210');
   assert.equal(displayHandle('ig', 'bob'), '@bob');
   assert.equal(displayHandle('li', 'bob'), 'bob');
-  assert.equal(displayHandle('wa', '91987'), '+91987');
+  assert.equal(displayHandle('wa', '919876543210'), '+919876543210');
+});
+
+test('GitHub usernames', () => {
+  assert.deepEqual(normalizeHandle('gh', '@octo-cat'), { handle: 'octo-cat' });
+  assert.deepEqual(normalizeHandle('gh', 'https://github.com/octocat/'), { handle: 'octocat' });
+  assert.ok(normalizeHandle('gh', '-octocat').error);
+  assert.ok(normalizeHandle('gh', 'octo--cat').error);
+  assert.ok(normalizeHandle('gh', 'https://github.com/settings').error);
+  assert.equal(profileLink('gh', 'octocat'), 'https://github.com/octocat');
+  assert.deepEqual(decodeScan('https://github.com/octocat'), { type: 'profile', name: '', profiles: [{ key: 'gh', handle: 'octocat' }] });
 });

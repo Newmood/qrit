@@ -1,6 +1,6 @@
 // Offline-first: everything the app needs is cached on install, so it opens
 // instantly with no signal. Bump VERSION whenever any file changes.
-const VERSION = 'qrit-v4';
+const VERSION = 'qrit-v5';
 const FILES = [
   './',
   'index.html',

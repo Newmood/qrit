@@ -12,7 +12,7 @@ Screenshots: [home](preview/app-home.png), [history](preview/app-history.png),
 
 ## Features
 
-- One code for Instagram, Snapchat, TikTok, X, LinkedIn, Telegram and WhatsApp.
+- One code for Instagram, Snapchat, TikTok, X, LinkedIn, GitHub, Telegram and WhatsApp.
 - Switch any profile on or off and the code updates right away.
 - Anyone can scan your code with their normal camera. No app needed on their side.
 - Scans are saved to a history you can search, grouped by day.
@@ -45,5 +45,5 @@ qrit is released under the [MIT License](LICENSE). Bundled third-party files kee
 - `app/fonts/`: Barlow, Barlow Condensed and Instrument Serif, SIL Open Font License (`app/fonts/OFL.txt`).
 - `app/glyphs.js`: platform logos from Simple Icons, CC0.
 
-Instagram, Snapchat, TikTok, X, LinkedIn, Telegram and WhatsApp names and logos are trademarks of their owners.
+Instagram, Snapchat, TikTok, X, LinkedIn, GitHub, Telegram and WhatsApp names and logos are trademarks of their owners.
 qrit is not affiliated with or endorsed by any of them.

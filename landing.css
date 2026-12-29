@@ -2,7 +2,7 @@
 @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("app/fonts/instrument-serif-latin-400-italic.woff2") format("woff2"); }
 html { scroll-behavior: smooth; }
 body { overflow-x: hidden; }
-.wrap, .nav, .hero, .teaser, .how, .features, .get, .foot { max-width: 1160px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+.wrap, .nav, .hero, .teaser, .how, .features, .get, .faq, .foot { max-width: 1160px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
 
 .eyebrow { font: 600 16px/1 var(--cond); text-transform: uppercase; letter-spacing: .16em; color: var(--sig); margin: 0 0 14px; }
 h1, h2 { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; line-height: .95; margin: 0; }
@@ -80,6 +80,18 @@ h3 { font-weight: 600; font-size: 19px; margin: 0 0 6px; }
 .open-qr { width: 150px; height: 150px; background: var(--pass); border-radius: 10px; padding: 8px; }
 .open-qr svg { display: block; width: 100%; height: 100%; }
 
+/* FAQ */
+.faq { padding-top: 24px; padding-bottom: 96px; }
+.faq details { max-width: 820px; }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq details:first-of-type { border-top: 1px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px 2px; font-weight: 600; font-size: 19px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; background: var(--sig); color: #111; font: 700 22px/1 var(--cond); }
+.faq details[open] summary::after { content: '\2212'; }
+.faq summary:hover { color: var(--sig); }
+.faq details p { margin: 0; padding: 0 48px 22px 2px; color: #b9b7b0; font-size: 17px; max-width: 40em; }
+
 /* Footer */
 .foot { display: flex; align-items: center; gap: 20px; padding-top: 28px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--mut); font-size: 14px; }
 .foot p { margin: 0; }
@@ -116,6 +128,7 @@ h3 { font-weight: 600; font-size: 19px; margin: 0 0 6px; }
   .line li { padding: 4px 0 0 72px; min-height: 48px; }
   .features { grid-template-columns: 1fr; }
   .teaser, .how, .get { padding-top: 64px; }
+  .faq details p { padding-right: 2px; }
   .hero-art { height: 460px; }
   .phone { width: 200px; }
 }

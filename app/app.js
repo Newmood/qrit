@@ -435,9 +435,9 @@ function openSheet(key) {
   $('#sheet-pic').innerHTML = glyph(key);
   $('#sheet-title').textContent = p.name;
   sheetInput.value = handle ? (p.at ? `@${handle}` : handle) : '';
-  sheetInput.placeholder = p.digits ? '+44 7700 900123' : (p.at ? '@username' : 'username');
-  sheetInput.inputMode = p.digits ? 'tel' : 'text';
-  $('#sheet-help').textContent = p.digits
+  sheetInput.placeholder = p.tel ? '+44 7700 900123' : (p.at ? '@username' : 'username');
+  sheetInput.inputMode = p.tel ? 'tel' : 'text';
+  $('#sheet-help').textContent = p.tel
     ? 'Your full number with country code. Anyone who scans your code will see it.'
     : `Type your ${p.name} username or paste your profile link.`;
   $('#sheet-err').hidden = true;

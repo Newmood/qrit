@@ -8,6 +8,8 @@ const MAX_HANDLE = 100;
 
 // `chars` limits what a handle may contain, `url` builds the profile link,
 // `fromUrl` pulls a handle out of a pasted or scanned profile link.
+// Optional: `prepare` cleans input before checking, `display` formats it for
+// showing, `error` replaces the default "not a valid username" message.
 export const PLATFORMS = [
   {
     key: 'ig', name: 'Instagram', at: true, chars: /^[A-Za-z0-9._]+$/,
@@ -41,12 +43,22 @@ export const PLATFORMS = [
     fromUrl: (host, parts) => (host === 'linkedin.com' && parts.length === 2 && parts[0] === 'in' ? parts[1] : null),
   },
   {
+    key: 'gh', name: 'GitHub', at: true, chars: /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/,
+    url: (h) => `https://github.com/${h}`,
+    fromUrl: singleSegment(['github.com'], ['about', 'apps', 'collections', 'contact', 'enterprise', 'events', 'explore', 'features', 'issues', 'login', 'marketplace', 'new', 'notifications', 'orgs', 'pricing', 'pulls', 'search', 'settings', 'signup', 'sponsors', 'topics', 'trending']),
+  },
+  {
     key: 'tg', name: 'Telegram', at: true, chars: /^[A-Za-z0-9_]+$/,
     url: (h) => `https://t.me/${h}`,
     fromUrl: singleSegment(['t.me', 'telegram.me'], ['joinchat', 's', 'c', 'addstickers', 'addemoji', 'share', 'proxy', 'socks']),
   },
   {
-    key: 'wa', name: 'WhatsApp', at: false, chars: /^[0-9]{6,15}$/, digits: true,
+    // Phone numbers only. WhatsApp usernames can need a "username key", which a
+    // wa.me link can't carry, so they aren't supported yet.
+    key: 'wa', name: 'WhatsApp', at: false, chars: /^[0-9]{6,15}$/, tel: true,
+    prepare: (v) => v.replace(/[\s()+.-]/g, ''), // "+44 7700-900 123" -> 447700900123
+    display: (h) => `+${h}`,
+    error: 'Use the full number with country code, digits only',
     url: (h) => `https://wa.me/${h}`,
     fromUrl: singleSegment(['wa.me'], []),
   },
@@ -68,7 +80,7 @@ function splitUrl(url) {
 }
 
 function isValidHandle(platform, handle) {
-  return handle.length > 0 && handle.length <= MAX_HANDLE && platform.chars.test(handle);
+  return !!handle && handle.length <= MAX_HANDLE && platform.chars.test(handle);
 }
 
 /**
@@ -95,14 +107,10 @@ export function normalizeHandle(key, input) {
   }
 
   value = value.replace(/^@+/, '');
-  if (platform.digits) value = value.replace(/[\s()+.-]/g, '');
+  if (platform.prepare) value = platform.prepare(value);
 
   if (!isValidHandle(platform, value)) {
-    return {
-      error: platform.digits
-        ? 'Use the full number with country code, digits only'
-        : `That isn't a valid ${platform.name} username`,
-    };
+    return { error: platform.error || `That isn't a valid ${platform.name} username` };
   }
   return { handle: value };
 }
@@ -187,6 +195,6 @@ export function profileLink(key, handle) {
 export function displayHandle(key, handle) {
   const p = PLATFORM_BY_KEY[key];
   if (!p) return handle;
-  if (p.digits) return `+${handle}`;
+  if (p.display) return p.display(handle);
   return p.at ? `@${handle}` : handle;
 }
