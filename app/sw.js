@@ -1,0 +1,55 @@
+// Offline-first: everything the app needs is cached on install, so it opens
+// instantly with no signal. Bump VERSION whenever any file changes.
+const VERSION = 'qrit-v4';
+const FILES = [
+  './',
+  'index.html',
+  'theme.css',
+  'styles.css',
+  'app.js',
+  'core.js',
+  'scanner.js',
+  'store.js',
+  'glyphs.js',
+  'fonts/barlow-latin-400-normal.woff2',
+  'fonts/barlow-latin-500-normal.woff2',
+  'fonts/barlow-latin-600-normal.woff2',
+  'fonts/barlow-condensed-latin-600-normal.woff2',
+  'fonts/barlow-condensed-latin-700-normal.woff2',
+  'manifest.webmanifest',
+  'logo.svg',
+  'vendor/qrcode.js',
+  'vendor/jsQR.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/maskable-512.png',
+  'icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const key = req.mode === 'navigate' ? './' : req;
+    const hit = await cache.match(key, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      return await fetch(req);
+    } catch {
+      return (await cache.match('./')) || Response.error();
+    }
+  })());
+});

@@ -1,0 +1,57 @@
+/* Transit theme: shared by the app and the landing page. */
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  --bg: #111214;
+  --panel: #1b1c1f;
+  --panel-2: #26272b;
+  --line: #2b2d31;
+  --ink: #f1efe9;
+  --mut: #8d8f95;
+  --sig: #ffcc00;
+  --pass: #f1efe9;
+  --pass-ink: #111111;
+  --danger: #ff7a6b;
+  --sans: "Barlow", "Helvetica Neue", system-ui, sans-serif;
+  --cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 400 16px/1.4 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: inherit; }
+
+.cond { font-family: var(--cond); text-transform: uppercase; letter-spacing: .04em; }
+.logo { display: block; flex: none; }
+.logo-link { display: inline-block; line-height: 0; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  font: 600 16px/1 var(--sans); border-radius: 8px; text-decoration: none;
+}
+.btn-sig { background: var(--sig); color: #111; }
+.btn-ghost { background: var(--panel-2); color: var(--ink); }
+.btn-line { box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); }
+
+svg.ui { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.glyph { width: 18px; height: 18px; fill: currentColor; flex: none; }
+
+/* The pass: a ticket with a dashed tear line and side notches. --tear sets where. */
+.ticket {
+  --tear: 66px;
+  position: relative; background: var(--pass); color: var(--pass-ink); border-radius: 18px;
+  -webkit-mask:
+    radial-gradient(circle 13px at 0 var(--tear), transparent 12px, #000 13px) left / 51% 100% no-repeat,
+    radial-gradient(circle 13px at 100% var(--tear), transparent 12px, #000 13px) right / 51% 100% no-repeat;
+          mask:
+    radial-gradient(circle 13px at 0 var(--tear), transparent 12px, #000 13px) left / 51% 100% no-repeat,
+    radial-gradient(circle 13px at 100% var(--tear), transparent 12px, #000 13px) right / 51% 100% no-repeat;
+}
+.ticket::after { content: ''; position: absolute; left: 22px; right: 22px; top: var(--tear); border-top: 2px dashed #c7c3b8; pointer-events: none; }
+.label { font: 600 14px/1 var(--cond); text-transform: uppercase; letter-spacing: .14em; color: #6d6a62; }

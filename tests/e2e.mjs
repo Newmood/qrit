@@ -1,0 +1,216 @@
+// End-to-end tests in headless Chrome with a fake camera that shows a QR code.
+// Run: npm run e2e   (needs Google Chrome installed; set CHROME_PATH to override)
+import puppeteer from 'puppeteer-core';
+import { createServer } from 'node:http';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, extname, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const require = createRequire(import.meta.url);
+const qrcode = require('../app/vendor/qrcode.js');
+const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const BOB = 'https://newmood.github.io/qrit/#n=Bob+Martin&ig=bob.m&tt=bobtok&wa=919876543210';
+
+// ---------- static server for the site ----------
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4', '.jpg': 'image/jpeg' };
+const server = createServer(async (req, res) => {
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  const file = normalize(join(ROOT, path));
+  if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
+  } catch { res.writeHead(404).end('not found'); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = `http://localhost:${server.address().port}/`;
+
+// ---------- fake camera: Y4M video of a QR code ----------
+const Y4M = join(tmpdir(), 'qrit-e2e.y4m');
+{
+  const W = 640, H = 480;
+  const qr = qrcode(0, 'M'); qr.addData(BOB, 'Byte'); qr.make();
+  const n = qr.getModuleCount(), cell = 7, size = (n + 8) * cell;
+  const x0 = (W - size) / 2 | 0, y0 = (H - size) / 2 | 0;
+  const Y = Buffer.alloc(W * H, 60);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const mr = Math.floor(y / cell) - 4, mc = Math.floor(x / cell) - 4;
+    Y[(y0 + y) * W + x0 + x] = mr >= 0 && mc >= 0 && mr < n && mc < n && qr.isDark(mr, mc) ? 16 : 235;
+  }
+  const UV = Buffer.alloc(W * H / 2, 128);
+  const parts = [Buffer.from(`YUV4MPEG2 W${W} H${H} F30:1 Ip A1:1 C420jpeg\n`)];
+  for (let i = 0; i < 10; i++) parts.push(Buffer.from('FRAME\n'), Y, UV);
+  await writeFile(Y4M, Buffer.concat(parts));
+}
+
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${Y4M}`],
+});
+const ctx = await browser.createBrowserContext();
+const results = [];
+const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${extra ? ` (${extra})` : ''}`); };
+const errors = [];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function newPage({ noDetector = false } = {}) {
+  const page = await ctx.newPage();
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  if (noDetector) await page.evaluateOnNewDocument(() => { delete window.BarcodeDetector; });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return page;
+}
+
+// Reads the QR currently drawn in `selector` back with jsQR.
+async function readQR(page, selector) {
+  return page.evaluate(async (sel) => {
+    if (!window.jsQR) await new Promise((r) => { const s = document.createElement('script'); s.src = 'vendor/jsQR.js'; s.onload = r; document.head.append(s); });
+    const img = new Image();
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(document.querySelector(`${sel} svg`).outerHTML.replace('<svg ', '<svg width="400" height="400" '));
+    await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 480;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 480, 480); g.drawImage(img, 40, 40, 400, 400);
+    return window.jsQR(g.getImageData(0, 0, 480, 480).data, 480, 480)?.data ?? null;
+  }, selector);
+}
+
+async function timeToSaved(page, label) {
+  const t0 = Date.now();
+  await page.goto(`${BASE}app/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#toast:not([hidden])', { timeout: 10000 });
+  const ms = Date.now() - t0;
+  const engine = await page.evaluate(() => ('BarcodeDetector' in window ? 'BarcodeDetector' : 'jsQR'));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('qrit.scans') || '[]').length);
+  check(`${label}: open app to scan saved`, ms < 3000 && saved === 1, `${ms} ms, ${engine}`);
+}
+
+const clearScans = (page) => page.evaluate(() => localStorage.removeItem('qrit.scans'));
+
+try {
+  // ---------- landing page ----------
+  let page = await newPage();
+  await page.goto(BASE, { waitUntil: 'networkidle0' });
+  check('landing page shows', await page.$eval('#landing', (e) => !e.hidden) && await page.$eval('#profile', (e) => e.hidden));
+  check('teaser shows "coming soon" until media/teaser.mp4 exists', await page.$eval('#teaser-soon', (e) => !e.hidden));
+  check('open-on-phone QR is drawn', !!(await page.$('#open-qr svg')));
+  await page.evaluate(() => localStorage.clear());
+
+  // Someone opens Bob's code with a normal camera.
+  await page.goto(`${BASE}#n=Bob+Martin&ig=bob.m&tt=bobtok&wa=919876543210`, { waitUntil: 'networkidle0' });
+  const links = await page.$$eval('#p-links a', (a) => a.map((x) => x.href));
+  check('profile view lists links', links.join() === 'https://instagram.com/bob.m,https://tiktok.com/@bobtok,https://wa.me/919876543210', links.join());
+  check('profile view saves to history', await page.evaluate(() => JSON.parse(localStorage.getItem('qrit.scans'))[0].result.name === 'Bob Martin'));
+  await page.click('#p-about');
+  check('"What is qrit?" shows the landing page', await page.$eval('#landing', (e) => !e.hidden));
+  await page.close();
+
+  // ---------- app: set up through Settings ----------
+  page = await newPage();
+  await page.goto(`${BASE}app/`, { waitUntil: 'networkidle0' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle0' });
+  check('empty pass asks for usernames', await page.$eval('#my-empty', (e) => !e.hidden));
+  await page.click('#my-empty [data-go=settings]');
+  await page.waitForSelector('#settings:not([hidden])');
+  check('camera stops outside home', await page.$eval('#video', (v) => !v.srcObject));
+
+  await page.type('#name-input', 'Alice Kim');
+  const addFor = async (key, value) => {
+    const idx = ['ig', 'sc', 'tt', 'x', 'li', 'tg', 'wa'].indexOf(key);
+    await page.click(`#plat-rows .srow:nth-child(${idx + 1}) .add-btn, #plat-rows .srow:nth-child(${idx + 1}) .edit-btn`);
+    await page.waitForSelector('#sheet:not([hidden])');
+    await page.$eval('#sheet-input', (e) => { e.value = ''; });
+    await page.type('#sheet-input', value);
+    await page.click('#sheet button[type=submit]');
+  };
+  await addFor('ig', 'https://www.instagram.com/alice.kim/');
+  await addFor('sc', '@alicek');
+  await addFor('x', 'bad.name');
+  check('invalid X username shows an error and keeps the sheet open', await page.$eval('#sheet-err', (e) => !e.hidden) && await page.$eval('#sheet', (e) => !e.hidden));
+  await page.click('#sheet-cancel');
+  check('cancel closes the sheet', await page.$eval('#sheet', (e) => e.hidden));
+
+  // Edit an existing username.
+  await page.click('#plat-rows .srow:nth-child(1) .edit-btn');
+  check('edit opens with the current username', await page.$eval('#sheet-input', (e) => e.value) === '@alice.kim');
+  check('edit offers Remove', await page.$eval('#sheet-remove', (e) => !e.hidden));
+  await page.$eval('#sheet-input', (e) => { e.value = ''; });
+  await page.type('#sheet-input', 'alice.k');
+  await page.click('#sheet button[type=submit]');
+  // Switch Snapchat off.
+  await page.click('#plat-rows .srow:nth-child(2) .switch');
+  const me = await page.evaluate(() => JSON.parse(localStorage.getItem('qrit.me')));
+  check('settings saved', me.name === 'Alice Kim' && me.handles.ig === 'alice.k' && me.handles.sc === 'alicek' && me.enabled.sc === false && !me.handles.x, JSON.stringify(me));
+
+  await page.goBack();
+  await page.waitForSelector('#home:not([hidden])');
+  let own = await readQR(page, '#my-qr');
+  check('pass QR leaves out switched-off Snapchat', own === 'https://newmood.github.io/qrit/#n=Alice+Kim&ig=alice.k', own);
+  await page.click('#togs .tog:nth-child(2)'); // Snapchat back on from the pass
+  own = await readQR(page, '#my-qr');
+  check('tapping an icon on the pass adds it back', own === 'https://newmood.github.io/qrit/#n=Alice+Kim&ig=alice.k&sc=alicek', own);
+
+  // Drawer and back button.
+  await page.click('#menu-btn');
+  check('menu opens', await page.$eval('#drawer', (e) => e.classList.contains('open')));
+  await page.goBack();
+  check('back button closes the menu', await page.$eval('#drawer', (e) => !e.classList.contains('open')));
+  await page.close();
+
+  // ---------- scanning ----------
+  page = await newPage();
+  await page.goto(`${BASE}app/`, { waitUntil: 'networkidle0' });
+  await clearScans(page);
+  await timeToSaved(page, 'BarcodeDetector');
+  const toast = await page.$eval('#toast', (e) => e.textContent);
+  const toastIcons = await page.$$eval('#toast .tic svg', (a) => a.length);
+  check('toast shows just the name and platform icons', toast === 'Bob Martin' && toastIcons === 3, `${toast}, ${toastIcons} icons`);
+  await page.waitForSelector('#toast', { hidden: true, timeout: 4000 });
+  check('toast disappears by itself', true);
+  await page.goto(`${BASE}app/`, { waitUntil: 'domcontentloaded' }); // fresh toast for the tap test
+  await page.waitForSelector('#toast:not([hidden])', { timeout: 10000 });
+  await sleep(1500);
+  check('same code is not saved twice', await page.evaluate(() => JSON.parse(localStorage.getItem('qrit.scans')).length) === 1);
+  await page.click('#toast');
+  await page.waitForSelector('#history:not([hidden])');
+  const acts = await page.$$eval('#hist-list .item .act', (a) => a.map((x) => x.href));
+  check('history has profile buttons', acts.join() === 'https://instagram.com/bob.m,https://tiktok.com/@bobtok,https://wa.me/919876543210', acts.join());
+  await page.type('#hist-search', 'nobody');
+  check('search filters history', (await page.$$('#hist-list .item')).length === 0);
+  await page.$eval('#hist-search', (e) => { e.value = ''; e.dispatchEvent(new Event('input')); });
+  await page.click('#hist-list .item .del');
+  check('remove deletes a scan', (await page.$$('#hist-list .item')).length === 0);
+  await page.goBack();
+  await page.waitForFunction(() => !!document.querySelector('#video').srcObject, { timeout: 5000 });
+  check('camera restarts back on home', true);
+  await page.close();
+
+  page = await newPage({ noDetector: true });
+  await page.goto(`${BASE}app/`, { waitUntil: 'networkidle0' });
+  await clearScans(page);
+  await timeToSaved(page, 'jsQR fallback (iPhone path)');
+  await page.close();
+
+  page = await newPage();
+  await page.goto(`${BASE}app/`, { waitUntil: 'networkidle0' });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await clearScans(page);
+  await page.setOfflineMode(true);
+  await timeToSaved(page, 'offline');
+  await page.setOfflineMode(false);
+  await page.close();
+
+  check('no page errors', errors.length === 0, errors.join(' | '));
+} finally {
+  await browser.close();
+  server.close();
+}
+
+const ok = results.every(Boolean);
+console.log(ok ? `ALL ${results.length} PASSED` : `${results.filter((r) => !r).length} FAILED`);
+process.exit(ok ? 0 : 1);

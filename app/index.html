@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>qrit</title>
+  <meta name="description" content="Share all your socials with one QR code, and keep every code you scan.">
+  <meta name="theme-color" content="#111214">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="qrit">
+  <link rel="preload" href="fonts/barlow-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="modulepreload" href="core.js">
+  <link rel="modulepreload" href="scanner.js">
+  <link rel="modulepreload" href="store.js">
+  <link rel="modulepreload" href="glyphs.js">
+  <script src="vendor/qrcode.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- Home: scanner on top, your pass below -->
+  <main id="home" class="home">
+    <section class="scanner" aria-label="Scanner">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="shade"></div>
+      <header class="topbar">
+        <button type="button" class="iconbtn" id="menu-btn" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">
+          <svg viewBox="0 0 24 24" class="ui"><path d="M4 7h16M4 12h10M4 17h16"/></svg>
+        </button>
+        <img class="logo" src="logo.svg" alt="qrit" width="44" height="44">
+        <button type="button" class="iconbtn" id="torch-btn" aria-label="Torch" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" class="ui"><path d="M8 3h8l-1 6H9zM9 9l1 12h4l1-12M12 13v2"/></svg>
+        </button>
+        <span class="iconbtn-spacer" id="torch-spacer"></span>
+      </header>
+      <div class="frame" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="laser"></i></div>
+      <p id="scan-msg" class="scan-msg">Starting camera…</p>
+      <button type="button" id="scan-retry" class="btn btn-sig scan-retry" hidden>Start camera</button>
+      <button type="button" id="toast" class="toast" aria-live="polite" hidden></button>
+    </section>
+
+    <section class="pass ticket" aria-label="Your code">
+      <div class="pass-head">
+        <div class="pass-who">
+          <div class="label">Pass holder</div>
+          <div class="myname" id="my-name">Your name</div>
+        </div>
+        <button type="button" class="iconbtn dark" id="expand-btn" aria-label="Show code full screen">
+          <svg viewBox="0 0 24 24" class="ui"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="pass-body">
+        <div id="my-qr" class="qr" role="img" aria-label="Your QR code"></div>
+        <div id="my-empty" class="pass-empty" hidden>
+          <p id="my-empty-text">Add your usernames to get your pass.</p>
+          <button type="button" class="btn btn-dark" data-go="settings">Add usernames</button>
+        </div>
+      </div>
+      <div id="togs" class="togs" role="group" aria-label="Platforms in your code"></div>
+    </section>
+  </main>
+
+  <!-- Sidebar -->
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="Menu" inert>
+    <div class="dr-head">
+      <span class="av lg" id="dr-av">Q</span>
+      <div><div class="dr-name" id="dr-name">Your pass</div><div class="dr-sub" id="dr-sub"></div></div>
+    </div>
+    <nav>
+      <button type="button" class="nav" data-go="history">
+        <svg viewBox="0 0 24 24" class="ui"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2"/></svg>
+        <span>History</span><em id="nav-count" hidden></em>
+      </button>
+      <button type="button" class="nav" data-go="settings">
+        <svg viewBox="0 0 24 24" class="ui"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+        <span>Settings</span>
+      </button>
+      <hr>
+      <button type="button" class="nav" id="nav-install" hidden>
+        <svg viewBox="0 0 24 24" class="ui"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        <span>Install app</span>
+      </button>
+      <button type="button" class="nav" id="nav-share">
+        <svg viewBox="0 0 24 24" class="ui"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span>Share qrit</span>
+      </button>
+      <a class="nav" href="../">
+        <svg viewBox="0 0 24 24" class="ui"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+        <span>About qrit</span>
+      </a>
+    </nav>
+    <p class="dr-foot">Everything stays on this phone.</p>
+  </aside>
+
+  <!-- History -->
+  <main id="history" class="page" hidden>
+    <header class="pagebar">
+      <button type="button" class="iconbtn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24" class="ui"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1>History</h1>
+      <span class="count" id="hist-count"></span>
+    </header>
+    <label class="search">
+      <svg viewBox="0 0 24 24" class="ui"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="hist-search" type="search" placeholder="Search names and usernames" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <div id="hist-list" class="list"></div>
+    <p id="hist-empty" class="hist-empty" hidden>Codes you scan are saved here, even offline.</p>
+    <div class="page-foot"><button type="button" class="btn btn-line" id="clear-all" hidden>Clear history</button></div>
+  </main>
+
+  <!-- Settings -->
+  <main id="settings" class="page" hidden>
+    <header class="pagebar">
+      <button type="button" class="iconbtn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24" class="ui"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1>Settings</h1>
+    </header>
+    <div class="sect-title">Your name</div>
+    <input id="name-input" class="field" maxlength="40" autocomplete="name" placeholder="So people know who you are">
+    <div class="sect-title">In your code <small>Switch off what you don't want to share</small></div>
+    <div id="plat-rows" class="rows"></div>
+    <div class="sect-title">App</div>
+    <div class="rows">
+      <div class="srow"><div class="sbody"><b>Vibrate on scan</b></div><button type="button" class="switch" role="switch" id="pref-vibrate" aria-label="Vibrate on scan"><i></i></button></div>
+      <div class="srow"><div class="sbody"><b>Keep screen awake</b><span>While the scanner is open</span></div><button type="button" class="switch" role="switch" id="pref-awake" aria-label="Keep screen awake"><i></i></button></div>
+    </div>
+    <p class="page-note">qrit keeps your usernames and scans on this phone only. Nothing is uploaded.</p>
+  </main>
+
+  <!-- Add / edit one username -->
+  <div id="sheet-scrim" class="scrim" hidden></div>
+  <form id="sheet" class="sheet" novalidate hidden>
+    <div class="sheet-head">
+      <span class="pic on" id="sheet-pic"></span>
+      <h2 id="sheet-title">Instagram</h2>
+    </div>
+    <input id="sheet-input" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <small id="sheet-help" class="help"></small>
+    <small id="sheet-err" class="err" hidden></small>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-line danger" id="sheet-remove" hidden>Remove</button>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-ghost" id="sheet-cancel">Cancel</button>
+      <button type="submit" class="btn btn-sig">Save</button>
+    </div>
+  </form>
+
+  <!-- Full-screen pass for scanning in bright light or from further away -->
+  <button type="button" id="bigqr" class="bigqr" hidden aria-label="Close">
+    <span class="bigqr-card ticket"><span class="label">Pass holder</span><span class="myname" id="big-name"></span><span class="qr" id="big-qr"></span><span class="bigqr-hint">Tap to close</span></span>
+  </button>
+
+  <noscript><p style="padding:24px">qrit needs JavaScript.</p></noscript>
+</body>
+</html>

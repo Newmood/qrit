@@ -1,0 +1,95 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SITE_URL, buildPayload, decodeScan, normalizeHandle, parseProfileHash, profileLink, displayHandle,
+} from '../app/core.js';
+
+test('normalizeHandle accepts handles, @handles and profile links', () => {
+  assert.deepEqual(normalizeHandle('ig', '@alice.k'), { handle: 'alice.k' });
+  assert.deepEqual(normalizeHandle('ig', ' https://www.instagram.com/alice_k/?hl=en '), { handle: 'alice_k' });
+  assert.deepEqual(normalizeHandle('ig', 'instagram.com/alice'), { handle: 'alice' });
+  assert.deepEqual(normalizeHandle('tt', 'https://www.tiktok.com/@bob'), { handle: 'bob' });
+  assert.deepEqual(normalizeHandle('sc', 'https://www.snapchat.com/add/bob-1'), { handle: 'bob-1' });
+  assert.deepEqual(normalizeHandle('x', 'https://twitter.com/bob'), { handle: 'bob' });
+  assert.deepEqual(normalizeHandle('li', 'https://www.linkedin.com/in/bob-smith-123/'), { handle: 'bob-smith-123' });
+  assert.deepEqual(normalizeHandle('tg', 't.me/bob_tg'), { handle: 'bob_tg' });
+  assert.deepEqual(normalizeHandle('wa', '+91 98765-43210'), { handle: '919876543210' });
+  assert.deepEqual(normalizeHandle('ig', '   '), { handle: '' });
+});
+
+test('normalizeHandle rejects junk and wrong-platform links', () => {
+  assert.ok(normalizeHandle('ig', 'alice smith').error);
+  assert.ok(normalizeHandle('ig', 'https://instagram.com/p/abc123').error);
+  assert.ok(normalizeHandle('ig', 'https://tiktok.com/@alice').error);
+  assert.ok(normalizeHandle('x', 'bob.smith').error);
+  assert.ok(normalizeHandle('wa', '12ab').error);
+  assert.ok(normalizeHandle('ig', '<script>').error);
+});
+
+test('buildPayload includes only switched-on platforms with handles', () => {
+  const me = {
+    name: 'Alice K',
+    handles: { ig: 'alice', sc: 'alice_sc', tt: 'alicetok', wa: '919876543210' },
+    enabled: { ig: true, sc: false, wa: true },
+  };
+  const url = buildPayload(me);
+  assert.equal(url, `${SITE_URL}#n=Alice+K&ig=alice&tt=alicetok&wa=919876543210`);
+  assert.ok(!url.includes('alice_sc'));
+});
+
+test('buildPayload returns null when nothing would be shared', () => {
+  assert.equal(buildPayload({ name: 'A', handles: { ig: 'a' }, enabled: { ig: false } }), null);
+  assert.equal(buildPayload({}), null);
+});
+
+test('payload round-trips through decodeScan', () => {
+  const me = { name: 'Zoë 😀', handles: { ig: 'zoe', x: 'zoe_x' }, enabled: {} };
+  const url = buildPayload(me);
+  assert.match(url, /^[\x21-\x7e]+$/, 'payload is plain ASCII');
+  const res = decodeScan(url);
+  assert.equal(res.type, 'profile');
+  assert.equal(res.name, 'Zoë 😀');
+  assert.deepEqual(res.profiles, [{ key: 'ig', handle: 'zoe' }, { key: 'x', handle: 'zoe_x' }]);
+});
+
+test('payload for every platform stays small enough for a quick scan', () => {
+  const me = {
+    name: 'A Fairly Long Display Name Here',
+    handles: { ig: 'a'.repeat(30), sc: 'b'.repeat(15), tt: 'c'.repeat(24), x: 'd'.repeat(15), li: 'e'.repeat(40), tg: 'f'.repeat(32), wa: '9'.repeat(15) },
+    enabled: {},
+  };
+  assert.ok(buildPayload(me).length < 300);
+});
+
+test('decodeScan recognises the app served from another address', () => {
+  const res = decodeScan('http://localhost:8080/#ig=bob', ['http://localhost:8080/']);
+  assert.equal(res.type, 'profile');
+  assert.equal(decodeScan('http://localhost:8080/index.html#ig=bob', ['http://localhost:8080/']).type, 'profile');
+  // Same hash on some other site is just a link.
+  assert.equal(decodeScan('https://evil.example/#ig=bob').type, 'url');
+});
+
+test('decodeScan reads single-platform profile links', () => {
+  assert.deepEqual(decodeScan('https://instagram.com/bob?igsh=xyz'), { type: 'profile', name: '', profiles: [{ key: 'ig', handle: 'bob' }] });
+  assert.deepEqual(decodeScan('https://www.snapchat.com/add/bob'), { type: 'profile', name: '', profiles: [{ key: 'sc', handle: 'bob' }] });
+  assert.equal(decodeScan('https://instagram.com/p/abc').type, 'url');
+});
+
+test('decodeScan keeps other content as link or text', () => {
+  assert.deepEqual(decodeScan('https://example.com/menu'), { type: 'url', url: 'https://example.com/menu' });
+  assert.deepEqual(decodeScan('javascript:alert(1)'), { type: 'text', text: 'javascript:alert(1)' });
+  assert.deepEqual(decodeScan('WIFI:S:home;T:WPA;P:pw;;'), { type: 'text', text: 'WIFI:S:home;T:WPA;P:pw;;' });
+});
+
+test('parseProfileHash drops invalid handles', () => {
+  assert.equal(parseProfileHash('#ig=bad%20handle'), null);
+  assert.deepEqual(parseProfileHash('#ig=ok&x=no.dots'), { name: '', profiles: [{ key: 'ig', handle: 'ok' }] });
+});
+
+test('links and display formats', () => {
+  assert.equal(profileLink('tt', 'bob'), 'https://tiktok.com/@bob');
+  assert.equal(profileLink('wa', '919876543210'), 'https://wa.me/919876543210');
+  assert.equal(displayHandle('ig', 'bob'), '@bob');
+  assert.equal(displayHandle('li', 'bob'), 'bob');
+  assert.equal(displayHandle('wa', '91987'), '+91987');
+});
