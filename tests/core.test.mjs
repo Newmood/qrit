@@ -103,3 +103,38 @@ test('GitHub usernames', () => {
   assert.equal(profileLink('gh', 'octocat'), 'https://github.com/octocat');
   assert.deepEqual(decodeScan('https://github.com/octocat'), { type: 'profile', name: '', profiles: [{ key: 'gh', handle: 'octocat' }] });
 });
+
+test('Facebook usernames and number-only profiles', () => {
+  assert.deepEqual(normalizeHandle('fb', 'alice.kim'), { handle: 'alice.kim' });
+  assert.deepEqual(normalizeHandle('fb', 'https://www.facebook.com/alice.kim/'), { handle: 'alice.kim' });
+  assert.deepEqual(normalizeHandle('fb', 'https://m.facebook.com/profile.php?id=100012345678'), { handle: '100012345678' });
+  assert.deepEqual(normalizeHandle('fb', 'facebook.com/people/Alice-Kim/100012345678/'), { handle: '100012345678' });
+  assert.ok(normalizeHandle('fb', 'https://facebook.com/groups/abc').error);
+  assert.ok(normalizeHandle('fb', 'alice_kim').error);
+  assert.equal(profileLink('fb', 'alice.kim'), 'https://facebook.com/alice.kim');
+  assert.equal(profileLink('fb', '100012345678'), 'https://facebook.com/profile.php?id=100012345678');
+  assert.deepEqual(decodeScan('https://facebook.com/profile.php?id=42').profiles, [{ key: 'fb', handle: '42' }]);
+});
+
+test('Threads usernames', () => {
+  assert.deepEqual(normalizeHandle('th', '@alice.k'), { handle: 'alice.k' });
+  assert.deepEqual(normalizeHandle('th', 'https://www.threads.net/@alice.k'), { handle: 'alice.k' });
+  assert.deepEqual(normalizeHandle('th', 'threads.com/@alice_k'), { handle: 'alice_k' });
+  assert.equal(profileLink('th', 'alice.k'), 'https://threads.com/@alice.k');
+  assert.equal(displayHandle('th', 'alice.k'), '@alice.k');
+  assert.deepEqual(decodeScan('https://www.threads.com/@alice.k').profiles, [{ key: 'th', handle: 'alice.k' }]);
+});
+
+test('Bluesky handles', () => {
+  assert.deepEqual(normalizeHandle('bs', '@Alice.bsky.social'), { handle: 'alice.bsky.social' });
+  assert.deepEqual(normalizeHandle('bs', 'alice'), { handle: 'alice.bsky.social' });
+  assert.deepEqual(normalizeHandle('bs', 'alice.com'), { handle: 'alice.com' });
+  assert.deepEqual(normalizeHandle('bs', 'https://bsky.app/profile/alice.bsky.social'), { handle: 'alice.bsky.social' });
+  assert.ok(normalizeHandle('bs', 'alice..com').error);
+  assert.ok(normalizeHandle('bs', 'alice.123').error);
+  assert.ok(normalizeHandle('bs', 'https://bsky.app/search').error);
+  assert.equal(profileLink('bs', 'alice.bsky.social'), 'https://bsky.app/profile/alice.bsky.social');
+  assert.equal(displayHandle('bs', 'alice.com'), '@alice.com');
+  const me = { handles: { bs: 'alice.bsky.social', fb: '100012345678', th: 'alice.k' }, enabled: {} };
+  assert.deepEqual(decodeScan(buildPayload(me)).profiles.map((p) => p.key), ['fb', 'th', 'bs']);
+});

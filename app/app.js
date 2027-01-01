@@ -5,6 +5,7 @@ import {
 import { createScanner } from './scanner.js';
 import { GLYPHS } from './glyphs.js';
 import { loadMe, saveMe, loadPrefs, savePrefs, loadScans, saveScans, addScan, removeScan } from './store.js';
+import { passImage } from './passimage.js';
 
 const REPEAT_MS = 3000; // ignore the same code again for this long
 const TOAST_MS = 3000; // how long the scan toast stays up
@@ -133,6 +134,8 @@ function renderPass() {
   $('#my-name').textContent = me.name || 'Your name';
   $('#my-qr').hidden = !payload;
   $('#expand-btn').hidden = !payload;
+  $('#share-btn').hidden = !payload;
+  prepareShareImage(me, payload);
   $('#my-empty').hidden = !!payload;
   $('#my-empty-text').textContent = withHandles.length
     ? 'Everything is switched off. Tap an icon below to share it.'
@@ -164,6 +167,83 @@ $('#expand-btn').addEventListener('click', () => {
   $('#bigqr').hidden = false;
 });
 $('#bigqr').addEventListener('click', () => { $('#bigqr').hidden = true; });
+
+// ---------- share your pass ----------
+// The image is made ahead of time: phones only allow the share sheet to open
+// straight after a tap, and drawing the image first could take too long.
+
+let shareImage = null; // { payload, file }
+let shareTimer = 0;
+function prepareShareImage(me, payload) {
+  clearTimeout(shareTimer);
+  if (!payload) { shareImage = null; return; }
+  if (shareImage?.payload === payload && shareImage.name === me.name) return;
+  shareTimer = setTimeout(async () => {
+    try {
+      const blob = await passImage(me, payload, { kind: 'card' });
+      shareImage = { payload, name: me.name, file: new File([blob], 'qrit-pass.png', { type: 'image/png' }) };
+    } catch { shareImage = null; }
+  }, 300);
+}
+
+$('#share-btn').addEventListener('click', async () => {
+  const payload = buildPayload(loadMe());
+  if (!payload) return;
+  const withImage = shareImage?.payload === payload ? { files: [shareImage.file], url: payload } : null;
+  try {
+    if (withImage && navigator.canShare?.(withImage)) await navigator.share(withImage);
+    else if (navigator.share) await navigator.share({ url: payload });
+    else { await navigator.clipboard.writeText(payload); showToast({ title: 'Link to your code copied' }); }
+  } catch (err) {
+    if (err?.name === 'AbortError') return; // closed the share sheet
+    try { await navigator.clipboard.writeText(payload); showToast({ title: 'Link to your code copied' }); } catch { /* nothing else to try */ }
+  }
+});
+
+// ---------- lock-screen wallpaper ----------
+
+let wallImage = null; // { payload, name, file }
+async function makeWallpaper(me, payload) {
+  if (wallImage?.payload === payload && wallImage.name === me.name) return wallImage.file;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const w = Math.min(Math.round(screen.width * dpr), 1440);
+  const h = Math.round(w * (screen.height / screen.width));
+  const blob = await passImage(me, payload, { kind: 'wallpaper', width: w, height: h });
+  wallImage = { payload, name: me.name, file: new File([blob], 'qrit-wallpaper.png', { type: 'image/png' }) };
+  return wallImage.file;
+}
+
+function renderWallpaperRow() {
+  const payload = buildPayload(loadMe());
+  $('#wall-btn').disabled = !payload;
+  $('#wall-note').textContent = payload ? 'Then set it as your lock screen' : 'Add a username first';
+  if (payload) makeWallpaper(loadMe(), payload).catch(() => {}); // ready before the tap
+}
+
+$('#wall-btn').addEventListener('click', async () => {
+  const me = loadMe();
+  const payload = buildPayload(me);
+  if (!payload) return;
+  const note = $('#wall-note');
+  try {
+    const file = await makeWallpaper(me, payload);
+    // iPhone saves images to Photos through the share sheet; elsewhere, download it.
+    if (ios && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      note.textContent = 'Tap Save Image, then set it as your lock screen in Photos';
+    } else {
+      const url = URL.createObjectURL(file);
+      const a = el('a', { href: url, download: file.name });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      note.textContent = 'Saved. Set it as your lock screen in your phone settings';
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError') note.textContent = 'Could not save the image. Try again';
+  }
+});
 
 // ---------- scanning ----------
 
@@ -371,6 +451,7 @@ function renderSettings() {
   if (document.activeElement !== nameInput) nameInput.value = me.name;
   setSwitch($('#pref-vibrate'), prefs.vibrate);
   setSwitch($('#pref-awake'), prefs.awake);
+  renderWallpaperRow();
 
   $('#plat-rows').replaceChildren(...PLATFORMS.map((p) => {
     const handle = me.handles[p.key];

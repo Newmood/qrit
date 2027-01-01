@@ -53,9 +53,14 @@
           <div class="label">Pass holder</div>
           <div class="myname" id="my-name">Your name</div>
         </div>
-        <button type="button" class="iconbtn dark" id="expand-btn" aria-label="Show code full screen">
-          <svg viewBox="0 0 24 24" class="ui"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-        </button>
+        <div class="pass-actions">
+          <button type="button" class="iconbtn dark" id="share-btn" aria-label="Share your code">
+            <svg viewBox="0 0 24 24" class="ui"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+          </button>
+          <button type="button" class="iconbtn dark" id="expand-btn" aria-label="Show code full screen">
+            <svg viewBox="0 0 24 24" class="ui"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          </button>
+        </div>
       </div>
       <div class="pass-body">
         <div id="my-qr" class="qr" role="img" aria-label="Your QR code"></div>
@@ -131,6 +136,13 @@
     <input id="name-input" class="field" maxlength="40" autocomplete="name" placeholder="So people know who you are">
     <div class="sect-title">In your code <small>Switch off what you don't want to share</small></div>
     <div id="plat-rows" class="rows"></div>
+    <div class="sect-title">Lock screen <small>Show your code without opening qrit</small></div>
+    <div class="rows">
+      <div class="srow">
+        <div class="sbody"><b>Save as wallpaper</b><span id="wall-note">Then set it as your lock screen</span></div>
+        <button type="button" class="edit-btn" id="wall-btn">Save</button>
+      </div>
+    </div>
     <div class="sect-title">App</div>
     <div class="rows">
       <div class="srow"><div class="sbody"><b>Vibrate on scan</b></div><button type="button" class="switch" role="switch" id="pref-vibrate" aria-label="Vibrate on scan"><i></i></button></div>

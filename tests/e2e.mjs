@@ -79,6 +79,18 @@ async function readQR(page, selector) {
   }, selector);
 }
 
+// Reads the QR code inside an image (given as a URL the page can fetch).
+async function readImageQR(page, url) {
+  return page.evaluate(async (u) => {
+    if (!window.jsQR) await new Promise((r) => { const s = document.createElement('script'); s.src = 'vendor/jsQR.js'; s.onload = r; document.head.append(s); });
+    const bmp = await createImageBitmap(await (await fetch(u)).blob());
+    const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, c.width, c.height);
+    return { w: bmp.width, h: bmp.height, text: window.jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data ?? null };
+  }, url);
+}
+
 async function timeToSaved(page, label) {
   const t0 = Date.now();
   await page.goto(`${BASE}app/`, { waitUntil: 'domcontentloaded' });
@@ -103,6 +115,7 @@ try {
   await page.goto(`${BASE}#n=Bob+Martin&ig=bob.m&tt=bobtok&wa=919876543210`, { waitUntil: 'networkidle0' });
   const links = await page.$$eval('#p-links a', (a) => a.map((x) => x.href));
   check('profile view lists links', links.join() === 'https://instagram.com/bob.m,https://tiktok.com/@bobtok,https://wa.me/919876543210', links.join());
+  check('profile view explains qrit and shows install steps', await page.$eval('.pabout', (e) => !e.hidden) && await page.$eval('#p-steps-android', (e) => !e.hidden));
   check('profile view saves to history', await page.evaluate(() => JSON.parse(localStorage.getItem('qrit.scans'))[0].result.name === 'Bob Martin'));
   await page.click('#p-about');
   check('"What is qrit?" shows the landing page', await page.$eval('#landing', (e) => !e.hidden));
@@ -120,7 +133,7 @@ try {
 
   await page.type('#name-input', 'Alice Kim');
   const addFor = async (key, value) => {
-    const idx = ['ig', 'sc', 'tt', 'x', 'li', 'gh', 'tg', 'wa'].indexOf(key);
+    const idx = ['ig', 'fb', 'th', 'sc', 'tt', 'x', 'bs', 'li', 'gh', 'tg', 'wa'].indexOf(key);
     await page.click(`#plat-rows .srow:nth-child(${idx + 1}) .add-btn, #plat-rows .srow:nth-child(${idx + 1}) .edit-btn`);
     await page.waitForSelector('#sheet:not([hidden])');
     await page.$eval('#sheet-input', (e) => { e.value = ''; });
@@ -129,6 +142,8 @@ try {
   };
   await addFor('ig', 'https://www.instagram.com/alice.kim/');
   await addFor('sc', '@alicek');
+  await addFor('bs', 'alice');
+  check('Bluesky: a bare name becomes name.bsky.social', await page.evaluate(() => JSON.parse(localStorage.getItem('qrit.me')).handles.bs) === 'alice.bsky.social');
   await addFor('x', 'bad.name');
   check('invalid X username shows an error and keeps the sheet open', await page.$eval('#sheet-err', (e) => !e.hidden) && await page.$eval('#sheet', (e) => !e.hidden));
   await page.click('#sheet-cancel');
@@ -142,17 +157,50 @@ try {
   await page.type('#sheet-input', 'alice.k');
   await page.click('#sheet button[type=submit]');
   // Switch Snapchat off.
-  await page.click('#plat-rows .srow:nth-child(2) .switch');
+  await page.click('#plat-rows .srow:nth-child(4) .switch');
   const me = await page.evaluate(() => JSON.parse(localStorage.getItem('qrit.me')));
-  check('settings saved', me.name === 'Alice Kim' && me.handles.ig === 'alice.k' && me.handles.sc === 'alicek' && me.enabled.sc === false && !me.handles.x, JSON.stringify(me));
+  check('settings saved', me.name === 'Alice Kim' && me.handles.ig === 'alice.k' && me.handles.sc === 'alicek' && me.enabled.sc === false && me.handles.bs === 'alice.bsky.social' && !me.handles.x, JSON.stringify(me));
 
   await page.goBack();
   await page.waitForSelector('#home:not([hidden])');
   let own = await readQR(page, '#my-qr');
-  check('pass QR leaves out switched-off Snapchat', own === 'https://newmood.github.io/qrit/#n=Alice+Kim&ig=alice.k', own);
+  check('pass QR leaves out switched-off Snapchat', own === 'https://newmood.github.io/qrit/#n=Alice+Kim&ig=alice.k&bs=alice.bsky.social', own);
   await page.click('#togs .tog:nth-child(2)'); // Snapchat back on from the pass
   own = await readQR(page, '#my-qr');
-  check('tapping an icon on the pass adds it back', own === 'https://newmood.github.io/qrit/#n=Alice+Kim&ig=alice.k&sc=alicek', own);
+  check('tapping an icon on the pass adds it back', own === 'https://newmood.github.io/qrit/#n=Alice+Kim&ig=alice.k&sc=alicek&bs=alice.bsky.social', own);
+
+  // Share button: shares an image of the pass plus the link.
+  await page.evaluate(() => {
+    window.__shared = null;
+    navigator.canShare = () => true;
+    navigator.share = async (d) => { window.__shared = { url: d.url, files: (d.files || []).map((f) => ({ type: f.type, name: f.name, href: URL.createObjectURL(f) })) }; };
+  });
+  await sleep(1200); // the image is prepared in the background
+  await page.click('#share-btn');
+  await page.waitForFunction(() => window.__shared, { timeout: 5000 });
+  const shared = await page.evaluate(() => window.__shared);
+  check('share sends the link to your code', shared.url === own, shared.url);
+  check('share sends a PNG of your pass', shared.files.length === 1 && shared.files[0].type === 'image/png');
+  const sharedQR = await readImageQR(page, shared.files[0].href);
+  check('the shared image has a scannable code with the same link', sharedQR.text === own, `${sharedQR.w}x${sharedQR.h}`);
+
+  // Wallpaper: downloads a phone-sized image (not iPhone, so no share sheet).
+  await page.evaluate(() => {
+    window.__download = null;
+    HTMLAnchorElement.prototype.click = function () { if (this.download) window.__download = { href: this.href, name: this.download }; };
+  });
+  await page.click('#menu-btn');
+  await sleep(300);
+  await page.click('.nav[data-go=settings]');
+  await page.waitForSelector('#settings:not([hidden])');
+  await page.click('#wall-btn');
+  await page.waitForFunction(() => window.__download, { timeout: 8000 });
+  const dl = await page.evaluate(() => window.__download);
+  const wall = await readImageQR(page, dl.href);
+  check('wallpaper is phone-shaped', dl.name === 'qrit-wallpaper.png' && wall.h > wall.w * 1.6, `${wall.w}x${wall.h}`);
+  check('wallpaper has a scannable code with the same link', wall.text === own);
+  await page.goBack();
+  await page.waitForSelector('#home:not([hidden])');
 
   // Drawer and back button.
   await page.click('#menu-btn');

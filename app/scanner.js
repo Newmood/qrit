@@ -2,7 +2,7 @@
 // exists (Android Chrome, desktop Chrome) and falls back to jsQR (iPhone).
 
 const JSQR_SRC = new URL('./vendor/jsQR.js', import.meta.url).href;
-const MAX_DECODE_SIZE = 640; // longest side in px for the jsQR fallback
+const MAX_DECODE_SIZE = 1280; // longest side in px for the jsQR fallback
 
 let jsqrPromise = null;
 function loadJsQR() {

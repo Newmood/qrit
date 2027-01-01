@@ -17,6 +17,24 @@ export const PLATFORMS = [
     fromUrl: singleSegment(['instagram.com'], ['p', 'reel', 'reels', 'explore', 'stories', 'accounts', 'direct', 'tv']),
   },
   {
+    // A username, or the number from profile.php?id=… for people without one.
+    key: 'fb', name: 'Facebook', at: false, chars: /^[A-Za-z0-9.]{1,50}$/,
+    url: (h) => (/^[0-9]+$/.test(h) ? `https://facebook.com/profile.php?id=${h}` : `https://facebook.com/${h}`),
+    fromUrl: (host, parts, url) => {
+      if (!['facebook.com', 'fb.com'].includes(host)) return null;
+      if (parts.length === 1 && parts[0] === 'profile.php') return url?.searchParams.get('id') || null;
+      if (parts.length === 3 && parts[0] === 'people' && /^[0-9]+$/.test(parts[2])) return parts[2];
+      const reserved = ['groups', 'pages', 'events', 'watch', 'marketplace', 'share', 'login', 'help', 'reel', 'gaming', 'friends', 'photo', 'photo.php', 'story.php', 'permalink.php', 'hashtag', 'search', 'settings'];
+      return parts.length === 1 && !reserved.includes(parts[0].toLowerCase()) ? parts[0] : null;
+    },
+  },
+  {
+    key: 'th', name: 'Threads', at: true, chars: /^[A-Za-z0-9._]+$/,
+    url: (h) => `https://threads.com/@${h}`,
+    fromUrl: (host, parts) =>
+      ['threads.com', 'threads.net'].includes(host) && parts.length === 1 && parts[0].startsWith('@') ? parts[0].slice(1) : null,
+  },
+  {
     key: 'sc', name: 'Snapchat', at: true, chars: /^[A-Za-z0-9._-]+$/,
     url: (h) => `https://snapchat.com/add/${h}`,
     fromUrl: (host, parts) => {
@@ -36,6 +54,15 @@ export const PLATFORMS = [
     key: 'x', name: 'X', at: true, chars: /^[A-Za-z0-9_]+$/,
     url: (h) => `https://x.com/${h}`,
     fromUrl: singleSegment(['x.com', 'twitter.com'], ['home', 'i', 'search', 'intent', 'share', 'explore', 'settings', 'messages', 'notifications', 'compose']),
+  },
+  {
+    // Bluesky handles are domain names, e.g. alice.bsky.social or alice.com.
+    // A bare "alice" is taken to mean alice.bsky.social.
+    key: 'bs', name: 'Bluesky', at: true,
+    chars: /^(?=.{3,100}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/,
+    prepare: (v) => (v.includes('.') ? v : `${v}.bsky.social`).toLowerCase(),
+    url: (h) => `https://bsky.app/profile/${h}`,
+    fromUrl: (host, parts) => (host === 'bsky.app' && parts.length === 2 && parts[0] === 'profile' ? parts[1] : null),
   },
   {
     key: 'li', name: 'LinkedIn', at: false, chars: /^[A-Za-z0-9_-]+$/,
@@ -98,7 +125,7 @@ export function normalizeHandle(key, input) {
     try {
       const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
       const { host, parts } = splitUrl(url);
-      const fromLink = platform.fromUrl(host, parts);
+      const fromLink = platform.fromUrl(host, parts, url);
       if (fromLink == null) return { error: `That doesn't look like a ${platform.name} profile link` };
       value = fromLink;
     } catch {
@@ -177,7 +204,7 @@ export function decodeScan(text, bases = [SITE_URL]) {
     }
     const { host, parts } = splitUrl(url);
     for (const p of PLATFORMS) {
-      const handle = p.fromUrl(host, parts);
+      const handle = p.fromUrl(host, parts, url);
       if (handle && isValidHandle(p, handle)) {
         return { type: 'profile', name: '', profiles: [{ key: p.key, handle }] };
       }

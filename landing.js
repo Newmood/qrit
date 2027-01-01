@@ -42,6 +42,10 @@ function showProfile(profile) {
     li.append(a);
     return li;
   }));
+  // Install steps for the visitor's own phone.
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  $('#p-steps-ios').hidden = !ios;
+  $('#p-steps-android').hidden = ios;
   $('#landing').hidden = true;
   $('#profile').hidden = false;
   window.scrollTo(0, 0);
