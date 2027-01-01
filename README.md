@@ -17,6 +17,7 @@ Screenshots: [home](preview/app-home.png), [history](preview/app-history.png),
 - Anyone can scan your code with their normal camera. No app needed on their side.
 - Scans are saved to a history you can search, grouped by day.
 - Share your pass as an image and link, or save it as a lock-screen wallpaper.
+- Print it as a badge for events: ID card (54 × 86 mm) or A6, as a print-ready PDF.
 - Works offline and installs to the home screen on Android and iPhone.
 - No account and no server. Your usernames and scans stay on your phone.
 

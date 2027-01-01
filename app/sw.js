@@ -1,6 +1,6 @@
 // Offline-first: everything the app needs is cached on install, so it opens
 // instantly with no signal. Bump VERSION whenever any file changes.
-const VERSION = 'qrit-v6';
+const VERSION = 'qrit-v7';
 const FILES = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const FILES = [
   'store.js',
   'glyphs.js',
   'passimage.js',
+  'badge.js',
   'fonts/barlow-latin-400-normal.woff2',
   'fonts/barlow-latin-500-normal.woff2',
   'fonts/barlow-latin-600-normal.woff2',

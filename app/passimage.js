@@ -22,7 +22,7 @@ function loadLogo() {
   return logoPromise;
 }
 
-async function fontsReady() {
+export async function fontsReady() {
   try {
     await Promise.all([
       document.fonts.load('600 40px "Barlow"'),

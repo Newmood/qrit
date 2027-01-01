@@ -202,6 +202,39 @@ try {
   await page.goBack();
   await page.waitForSelector('#home:not([hidden])');
 
+  // Print badge: both sizes give a one-page PDF at the exact size, and the code scans.
+  await page.click('#menu-btn');
+  await sleep(300);
+  await page.click('.nav[data-go=print]');
+  await page.waitForSelector('#print:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#badge-img').src.startsWith('data:image/png'), { timeout: 8000 });
+  check('camera stops on the print page', await page.$eval('#video', (v) => !v.srcObject));
+  for (const [size, wMM, hMM] of [['id', 54, 86], ['a6', 105, 148]]) {
+    await page.click(`.size[data-size=${size}]`);
+    await page.evaluate(() => { window.__download = null; });
+    await page.click('#print-btn');
+    await page.waitForFunction(() => window.__download, { timeout: 15000 });
+    const pdf = await page.evaluate(async () => {
+      const d = window.__download;
+      const bytes = new Uint8Array(await (await fetch(d.href)).arrayBuffer());
+      const text = new TextDecoder('latin1').decode(bytes);
+      return { name: d.name, head: text.slice(0, 8), box: text.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/)?.slice(1).map(Number), pages: (text.match(/\/Type \/Page\b/g) || []).length, eof: text.trimEnd().endsWith('%%EOF'), kb: Math.round(bytes.length / 1024) };
+    });
+    const pt = 72 / 25.4;
+    const sizeOk = pdf.box && Math.abs(pdf.box[0] - wMM * pt) < 0.1 && Math.abs(pdf.box[1] - hMM * pt) < 0.1;
+    check(`${size} badge is a one-page PDF at ${wMM} x ${hMM} mm`, pdf.head.startsWith('%PDF-') && pdf.eof && pdf.pages === 1 && sizeOk, `${pdf.name}, ${pdf.kb} KB`);
+    const text = await page.evaluate(async (sz) => {
+      const { badgeCanvas } = await import('./badge.js');
+      const { buildPayload } = await import('./core.js');
+      const me = JSON.parse(localStorage.getItem('qrit.me'));
+      const c = await badgeCanvas(me, buildPayload(me), sz, 200);
+      return window.jsQR(c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data ?? null;
+    }, size);
+    check(`${size} badge code scans to your link`, text === own);
+  }
+  await page.goBack();
+  await page.waitForSelector('#home:not([hidden])');
+
   // Drawer and back button.
   await page.click('#menu-btn');
   check('menu opens', await page.$eval('#drawer', (e) => e.classList.contains('open')));

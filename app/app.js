@@ -6,6 +6,7 @@ import { createScanner } from './scanner.js';
 import { GLYPHS } from './glyphs.js';
 import { loadMe, saveMe, loadPrefs, savePrefs, loadScans, saveScans, addScan, removeScan } from './store.js';
 import { passImage } from './passimage.js';
+import { badgeCanvas, badgePdf } from './badge.js';
 
 const REPEAT_MS = 3000; // ignore the same code again for this long
 const TOAST_MS = 3000; // how long the scan toast stays up
@@ -57,7 +58,7 @@ function renderQR(target, text) {
 // Views: home, history, settings. The drawer and the edit sheet sit on top.
 // Each layer gets a history entry so the Android back button closes it.
 
-const views = { home: $('#home'), history: $('#history'), settings: $('#settings') };
+const views = { home: $('#home'), history: $('#history'), settings: $('#settings'), print: $('#print') };
 let view = 'home';
 let drawerOpen = false;
 let sheetKey = null;
@@ -69,6 +70,7 @@ function applyState(state) {
     for (const [k, node] of Object.entries(views)) node.hidden = k !== view;
     if (view === 'history') renderHistory();
     if (view === 'settings') renderSettings();
+    if (view === 'print') renderPrint();
     views[view].scrollTop = 0;
   }
   setDrawer(!!state?.drawer);
@@ -220,6 +222,22 @@ function renderWallpaperRow() {
   if (payload) makeWallpaper(loadMe(), payload).catch(() => {}); // ready before the tap
 }
 
+// iPhone saves files through the share sheet (Save Image, Save to Files, Print);
+// elsewhere the file is downloaded. Returns 'shared' or 'downloaded'.
+async function saveFile(file) {
+  if (ios && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] });
+    return 'shared';
+  }
+  const url = URL.createObjectURL(file);
+  const a = el('a', { href: url, download: file.name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return 'downloaded';
+}
+
 $('#wall-btn').addEventListener('click', async () => {
   const me = loadMe();
   const payload = buildPayload(me);
@@ -227,19 +245,9 @@ $('#wall-btn').addEventListener('click', async () => {
   const note = $('#wall-note');
   try {
     const file = await makeWallpaper(me, payload);
-    // iPhone saves images to Photos through the share sheet; elsewhere, download it.
-    if (ios && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] });
-      note.textContent = 'Tap Save Image, then set it as your lock screen in Photos';
-    } else {
-      const url = URL.createObjectURL(file);
-      const a = el('a', { href: url, download: file.name });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      note.textContent = 'Saved. Set it as your lock screen in your phone settings';
-    }
+    note.textContent = (await saveFile(file)) === 'shared'
+      ? 'Tap Save Image, then set it as your lock screen in Photos'
+      : 'Saved. Set it as your lock screen in your phone settings';
   } catch (err) {
     if (err?.name !== 'AbortError') note.textContent = 'Could not save the image. Try again';
   }
@@ -344,6 +352,47 @@ function syncCamera() {
 }
 document.addEventListener('visibilitychange', syncCamera);
 window.addEventListener('pagehide', () => scanner.stop());
+
+// ---------- print badge ----------
+
+let badgeSize = 'id';
+let previewToken = 0;
+
+async function renderPrint() {
+  const me = loadMe();
+  const payload = buildPayload(me);
+  for (const b of document.querySelectorAll('.size')) b.setAttribute('aria-checked', String(b.dataset.size === badgeSize));
+  $('#print-btn').disabled = !payload;
+  $('#print-empty').hidden = !!payload;
+  $('.badge-preview').hidden = !payload;
+  if (!payload) return;
+  const token = ++previewToken;
+  const canvas = await badgeCanvas(me, payload, badgeSize, 220);
+  if (token === previewToken) $('#badge-img').src = canvas.toDataURL('image/png');
+}
+
+for (const b of document.querySelectorAll('.size')) {
+  b.addEventListener('click', () => { badgeSize = b.dataset.size; renderPrint(); });
+}
+
+$('#print-btn').addEventListener('click', async () => {
+  const me = loadMe();
+  const payload = buildPayload(me);
+  if (!payload) return;
+  const btn = $('#print-btn');
+  btn.disabled = true;
+  btn.textContent = 'Making PDF…';
+  try {
+    const blob = await badgePdf(me, payload, badgeSize);
+    const file = new File([blob], `qrit-badge-${badgeSize === 'id' ? 'id-card' : 'a6'}.pdf`, { type: 'application/pdf' });
+    await saveFile(file);
+  } catch (err) {
+    if (err?.name !== 'AbortError') $('#print-note').textContent = 'Could not make the PDF. Try again.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Download PDF';
+  }
+});
 
 // ---------- history ----------
 

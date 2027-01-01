@@ -89,6 +89,10 @@
         <svg viewBox="0 0 24 24" class="ui"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
         <span>Settings</span>
       </button>
+      <button type="button" class="nav" data-go="print">
+        <svg viewBox="0 0 24 24" class="ui"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>
+        <span>Print badge</span>
+      </button>
       <hr>
       <button type="button" class="nav" id="nav-install" hidden>
         <svg viewBox="0 0 24 24" class="ui"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
@@ -149,6 +153,29 @@
       <div class="srow"><div class="sbody"><b>Keep screen awake</b><span>While the scanner is open</span></div><button type="button" class="switch" role="switch" id="pref-awake" aria-label="Keep screen awake"><i></i></button></div>
     </div>
     <p class="page-note">qrit keeps your usernames and scans on this phone only. Nothing is uploaded.</p>
+  </main>
+
+  <!-- Print badge -->
+  <main id="print" class="page" hidden>
+    <header class="pagebar">
+      <button type="button" class="iconbtn" data-back aria-label="Back">
+        <svg viewBox="0 0 24 24" class="ui"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h1>Print badge</h1>
+    </header>
+    <div class="sect-title">Size</div>
+    <div class="sizes" role="radiogroup" aria-label="Badge size">
+      <button type="button" class="size" role="radio" data-size="id" aria-checked="true">
+        <b>ID card</b><span>54 × 86 mm · fits most badge holders</span>
+      </button>
+      <button type="button" class="size" role="radio" data-size="a6" aria-checked="false">
+        <b>Event badge</b><span>A6, 105 × 148 mm · easier to scan from further away</span>
+      </button>
+    </div>
+    <div class="badge-preview"><img id="badge-img" alt="Preview of your badge"></div>
+    <p id="print-empty" class="page-note" hidden>Add a username in Settings first.</p>
+    <div class="print-actions"><button type="button" class="btn btn-sig" id="print-btn">Download PDF</button></div>
+    <p class="page-note" id="print-note">Print at 100% or "Actual size", not "Fit to page". It prints what's switched on in your code right now.</p>
   </main>
 
   <!-- Add / edit one username -->
