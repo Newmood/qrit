@@ -209,8 +209,14 @@ try {
   await page.waitForSelector('#print:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#badge-img').src.startsWith('data:image/png'), { timeout: 8000 });
   check('camera stops on the print page', await page.$eval('#video', (v) => !v.srcObject));
-  for (const [size, wMM, hMM] of [['id', 54, 86], ['a6', 105, 148]]) {
-    await page.click(`.size[data-size=${size}]`);
+  const combos = [];
+  for (const style of ['pass', 'band']) for (const dark of [false, true]) for (const [size, wMM, hMM] of [['id', 54, 86], ['a6', 105, 148]]) combos.push([style, dark, size, wMM, hMM]);
+  for (const [style, dark, size, wMM, hMM] of combos) {
+    const label = `${style} ${dark ? 'dark' : 'light'} ${size}`;
+    // Clicked directly: when the page is scrolled, the sticky header would cover these.
+    await page.$eval(`.choice[data-style=${style}]`, (e) => e.click());
+    await page.$eval(`.choice[data-size=${size}]`, (e) => e.click());
+    if (await page.$eval('#badge-dark', (e) => e.getAttribute('aria-checked') === 'true') !== dark) await page.$eval('#badge-dark', (e) => e.click());
     await page.evaluate(() => { window.__download = null; });
     await page.click('#print-btn');
     await page.waitForFunction(() => window.__download, { timeout: 15000 });
@@ -222,15 +228,15 @@ try {
     });
     const pt = 72 / 25.4;
     const sizeOk = pdf.box && Math.abs(pdf.box[0] - wMM * pt) < 0.1 && Math.abs(pdf.box[1] - hMM * pt) < 0.1;
-    check(`${size} badge is a one-page PDF at ${wMM} x ${hMM} mm`, pdf.head.startsWith('%PDF-') && pdf.eof && pdf.pages === 1 && sizeOk, `${pdf.name}, ${pdf.kb} KB`);
-    const text = await page.evaluate(async (sz) => {
+    check(`${label} badge is a one-page PDF at ${wMM} x ${hMM} mm`, pdf.head.startsWith('%PDF-') && pdf.eof && pdf.pages === 1 && sizeOk && pdf.name === `qrit-badge-${style}-${size === 'id' ? 'id-card' : 'a6'}-${dark ? 'dark' : 'light'}.pdf`, `${pdf.name}, ${pdf.kb} KB`);
+    const text = await page.evaluate(async (o) => {
       const { badgeCanvas } = await import('./badge.js');
       const { buildPayload } = await import('./core.js');
       const me = JSON.parse(localStorage.getItem('qrit.me'));
-      const c = await badgeCanvas(me, buildPayload(me), sz, 200);
+      const c = await badgeCanvas(me, buildPayload(me), o, 200);
       return window.jsQR(c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data ?? null;
-    }, size);
-    check(`${size} badge code scans to your link`, text === own);
+    }, { style, dark, size });
+    check(`${label} badge code scans to your link`, text === own);
   }
   await page.goBack();
   await page.waitForSelector('#home:not([hidden])');

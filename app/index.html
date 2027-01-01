@@ -163,18 +163,34 @@
       </button>
       <h1>Print badge</h1>
     </header>
+    <div class="sect-title">Design</div>
+    <div class="choices" role="radiogroup" aria-label="Badge design">
+      <button type="button" class="choice" role="radio" data-style="pass" aria-checked="true">
+        <b>Metro pass</b><span>Your pass from the app, as a ticket</span>
+      </button>
+      <button type="button" class="choice" role="radio" data-style="band" aria-checked="false">
+        <b>Signal band</b><span>Your name large on a yellow band</span>
+      </button>
+    </div>
     <div class="sect-title">Size</div>
-    <div class="sizes" role="radiogroup" aria-label="Badge size">
-      <button type="button" class="size" role="radio" data-size="id" aria-checked="true">
+    <div class="choices" role="radiogroup" aria-label="Badge size">
+      <button type="button" class="choice" role="radio" data-size="id" aria-checked="true">
         <b>ID card</b><span>54 × 86 mm · fits most badge holders</span>
       </button>
-      <button type="button" class="size" role="radio" data-size="a6" aria-checked="false">
+      <button type="button" class="choice" role="radio" data-size="a6" aria-checked="false">
         <b>Event badge</b><span>A6, 105 × 148 mm · easier to scan from further away</span>
       </button>
+    </div>
+    <div class="rows theme-row">
+      <div class="srow">
+        <div class="sbody"><b>Dark</b><span id="theme-note">Light is best for home printers</span></div>
+        <button type="button" class="switch" role="switch" id="badge-dark" aria-checked="false" aria-label="Dark badge"><i></i></button>
+      </div>
     </div>
     <div class="badge-preview"><img id="badge-img" alt="Preview of your badge"></div>
     <p id="print-empty" class="page-note" hidden>Add a username in Settings first.</p>
     <div class="print-actions"><button type="button" class="btn btn-sig" id="print-btn">Download PDF</button></div>
+    <p class="page-note" id="print-name-note" hidden>Tip: add your name in Settings to print it on the badge.</p>
     <p class="page-note" id="print-note">Print at 100% or "Actual size", not "Fit to page". It prints what's switched on in your code right now.</p>
   </main>
 

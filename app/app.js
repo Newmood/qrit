@@ -354,26 +354,38 @@ document.addEventListener('visibilitychange', syncCamera);
 window.addEventListener('pagehide', () => scanner.stop());
 
 // ---------- print badge ----------
+// The last choice of design, size and colour is remembered.
 
-let badgeSize = 'id';
+const badgeOpts = () => ({ style: 'pass', size: 'id', dark: false, ...loadPrefs().badge });
+function setBadgeOpt(key, value) {
+  const prefs = loadPrefs();
+  prefs.badge = { ...badgeOpts(), [key]: value };
+  savePrefs(prefs);
+  renderPrint();
+}
 let previewToken = 0;
 
 async function renderPrint() {
   const me = loadMe();
   const payload = buildPayload(me);
-  for (const b of document.querySelectorAll('.size')) b.setAttribute('aria-checked', String(b.dataset.size === badgeSize));
+  const opts = badgeOpts();
+  for (const b of document.querySelectorAll('.choice[data-style]')) b.setAttribute('aria-checked', String(b.dataset.style === opts.style));
+  for (const b of document.querySelectorAll('.choice[data-size]')) b.setAttribute('aria-checked', String(b.dataset.size === opts.size));
+  setSwitch($('#badge-dark'), opts.dark);
+  $('#theme-note').textContent = opts.dark ? 'Uses more ink. Best at a print shop or on a laser printer' : 'Light is best for home printers';
   $('#print-btn').disabled = !payload;
   $('#print-empty').hidden = !!payload;
+  $('#print-name-note').hidden = !payload || !!me.name;
   $('.badge-preview').hidden = !payload;
   if (!payload) return;
   const token = ++previewToken;
-  const canvas = await badgeCanvas(me, payload, badgeSize, 220);
+  const canvas = await badgeCanvas(me, payload, opts, 220);
   if (token === previewToken) $('#badge-img').src = canvas.toDataURL('image/png');
 }
 
-for (const b of document.querySelectorAll('.size')) {
-  b.addEventListener('click', () => { badgeSize = b.dataset.size; renderPrint(); });
-}
+for (const b of document.querySelectorAll('.choice[data-style]')) b.addEventListener('click', () => setBadgeOpt('style', b.dataset.style));
+for (const b of document.querySelectorAll('.choice[data-size]')) b.addEventListener('click', () => setBadgeOpt('size', b.dataset.size));
+$('#badge-dark').addEventListener('click', () => setBadgeOpt('dark', !badgeOpts().dark));
 
 $('#print-btn').addEventListener('click', async () => {
   const me = loadMe();
@@ -383,8 +395,10 @@ $('#print-btn').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'Making PDF…';
   try {
-    const blob = await badgePdf(me, payload, badgeSize);
-    const file = new File([blob], `qrit-badge-${badgeSize === 'id' ? 'id-card' : 'a6'}.pdf`, { type: 'application/pdf' });
+    const opts = badgeOpts();
+    const blob = await badgePdf(me, payload, opts);
+    const name = ['qrit-badge', opts.style, opts.size === 'id' ? 'id-card' : 'a6', opts.dark ? 'dark' : 'light'].join('-');
+    const file = new File([blob], `${name}.pdf`, { type: 'application/pdf' });
     await saveFile(file);
   } catch (err) {
     if (err?.name !== 'AbortError') $('#print-note').textContent = 'Could not make the PDF. Try again.';
