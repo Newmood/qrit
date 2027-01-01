@@ -1,6 +1,7 @@
 // Offline-first: everything the app needs is cached on install, so it opens
-// instantly with no signal. Bump VERSION whenever any file changes.
-const VERSION = 'qrit-v9';
+// instantly with no signal. Installed apps update when this file changes, so
+// VERSION is a hash of the app files: run `npm run bump` after any change.
+const VERSION = 'qrit-c8869bc2d8';
 const FILES = [
   './',
   'index.html',
@@ -29,7 +30,10 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's own cache, so an update never picks up
+  // files that are up to 10 minutes old (GitHub Pages sets max-age=600).
+  const fresh = FILES.map((f) => new Request(f, { cache: 'reload' }));
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

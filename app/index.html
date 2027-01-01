@@ -217,6 +217,15 @@
     <span class="bigqr-card ticket"><span class="label">Pass holder</span><span class="myname" id="big-name"></span><span class="qr" id="big-qr"></span><span class="bigqr-hint">Tap to close</span></span>
   </button>
 
+  <!-- Shown when a new version has been downloaded in the background -->
+  <div id="update-bar" class="update-bar" role="status" hidden>
+    <span>qrit has been updated</span>
+    <button type="button" class="btn btn-dark" id="update-refresh">Refresh</button>
+    <button type="button" class="iconbtn" id="update-later" aria-label="Later">
+      <svg viewBox="0 0 24 24" class="ui"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
   <noscript><p style="padding:24px">qrit needs JavaScript.</p></noscript>
 </body>
 </html>

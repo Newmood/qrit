@@ -658,7 +658,22 @@ history.replaceState({ view: 'home' }, '');
 syncCamera(); // the camera is the slowest part, so start it first
 renderPass();
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// ---------- updates ----------
+// sw.js downloads a new version in the background when one is published. The
+// open screen keeps running the old one, so offer a refresh once it's ready.
+// No notice on the very first visit, when there was no old version.
+if ('serviceWorker' in navigator) {
+  const hadVersion = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    // Installed apps can stay open for days, so also check when coming back to them.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadVersion) $('#update-bar').hidden = false;
+  });
+}
+$('#update-refresh').addEventListener('click', () => location.reload());
+$('#update-later').addEventListener('click', () => { $('#update-bar').hidden = true; });
 
 // Keep "x min ago" labels fresh.
 setInterval(() => { if (view === 'history' && !document.hidden) renderHistory(); }, 60000);

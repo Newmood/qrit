@@ -16,13 +16,15 @@ const BOB = 'https://newmood.github.io/qrit/#n=Bob+Martin&ig=bob.m&tt=bobtok&wa=
 
 // ---------- static server for the site ----------
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4', '.jpg': 'image/jpeg' };
+let publishUpdate = false; // when true, sw.js looks like a new version
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (path.endsWith('/')) path += 'index.html';
   const file = normalize(join(ROOT, path));
   if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
   try {
-    const body = await readFile(file);
+    let body = await readFile(file);
+    if (publishUpdate && path === '/app/sw.js') body = Buffer.concat([body, Buffer.from('\n// new version\n')]);
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
   } catch { res.writeHead(404).end('not found'); }
 });
@@ -289,6 +291,21 @@ try {
   await page.setOfflineMode(true);
   await timeToSaved(page, 'offline');
   await page.setOfflineMode(false);
+  await page.close();
+
+  // ---------- updates ----------
+  page = await newPage();
+  await page.goto(`${BASE}app/`, { waitUntil: 'networkidle0' });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload({ waitUntil: 'networkidle0' }); // now running from the offline copy
+  check('no update notice when nothing changed', await page.$eval('#update-bar', (e) => e.hidden));
+  publishUpdate = true;
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await page.waitForSelector('#update-bar:not([hidden])', { timeout: 10000 });
+  check('a new version shows the update notice', true);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('#update-refresh')]);
+  check('Refresh loads the new version without the notice', await page.$eval('#update-bar', (e) => e.hidden));
+  publishUpdate = false;
   await page.close();
 
   check('no page errors', errors.length === 0, errors.join(' | '));
